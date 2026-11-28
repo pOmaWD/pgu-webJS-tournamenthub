@@ -98,7 +98,7 @@ export function client(baseUrl: string) {
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
-    const text = await response.text();
+    const text = Buffer.from(await response.arrayBuffer()).toString('utf8');
     let body: any = null;
     try {
       body = JSON.parse(text);

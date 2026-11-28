@@ -495,10 +495,12 @@ void describe('Socket.IO', () => {
 
     const windowA = await connect(tokens.organizer);
     const windowB = await connect(tokens.captain1);
+    const windowC = await connect(tokens.outsider);
     try {
       assert.deepEqual(await join(windowA, t.id), { ok: true });
       assert.deepEqual(await join(windowB, t.id), { ok: true });
-      const denied = await join(windowB, draft.id);
+      assert.deepEqual(await join(windowB, draft.id), { ok: true });
+      const denied = await join(windowC, draft.id);
       assert.deepEqual(denied, { ok: false, code: 'NOT_FOUND' });
 
       const changedA = waitFor(windowA, 'match.result.changed');
@@ -517,6 +519,7 @@ void describe('Socket.IO', () => {
     } finally {
       windowA.close();
       windowB.close();
+      windowC.close();
     }
   });
 });

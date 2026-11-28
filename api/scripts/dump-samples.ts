@@ -1,15 +1,9 @@
 import * as dotenv from 'dotenv';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import mongoose from 'mongoose';
 
-const COLLECTIONS = [
-  'users',
-  'sports',
-  'tournaments',
-  'teams',
-  'players',
-  'matches',
-  'matchhistories',
-];
+const DEMO_TOURNAMENT = 'Кубок Весны';
 
 async function main() {
   dotenv.config({ quiet: true });
@@ -18,17 +12,46 @@ async function main() {
   await mongoose.connect(uri);
   const db = mongoose.connection.db;
   if (!db) throw new Error('Нет соединения с базой');
-  const output: Record<string, unknown[]> = {};
-  for (const name of COLLECTIONS) {
-    const docs = await db
-      .collection(name)
-      .find({}, { projection: { passwordHash: 0 } })
-      .sort({ _id: 1 })
-      .limit(2)
-      .toArray();
-    output[name] = docs;
-  }
-  console.log(JSON.stringify(output, null, 2));
+
+  const tournament = await db.collection('tournaments').findOne({ name: DEMO_TOURNAMENT });
+  if (!tournament) throw new Error('Нет демо-турнира: выполните npm run seed');
+  const tournamentId = tournament._id;
+  const noSecrets = { projection: { passwordHash: 0 } };
+
+  const users = await db
+    .collection('users')
+    .find({ email: { $in: ['organizer@test.kz', 'referee1@test.kz', 'captain1@test.kz'] } }, noSecrets)
+    .sort({ email: 1 })
+    .toArray();
+  const sports = await db.collection('sports').find({}).sort({ _id: 1 }).limit(2).toArray();
+  const teams = await db.collection('teams').find({ tournamentId }).sort({ _id: 1 }).limit(2).toArray();
+  const players = await db
+    .collection('players')
+    .find({ teamId: teams[0]?._id })
+    .sort({ number: 1 })
+    .limit(2)
+    .toArray();
+  const matches = await db
+    .collection('matches')
+    .find({ tournamentId, status: 'finished' })
+    .sort({ round: 1, _id: 1 })
+    .limit(2)
+    .toArray();
+  const corrected = await db.collection('matchhistories').findOne({ tournamentId, type: 'corrected' });
+  const entered = await db.collection('matchhistories').findOne({ tournamentId, type: 'entered' });
+
+  const output = {
+    users,
+    sports,
+    tournaments: [tournament],
+    teams,
+    players,
+    matches,
+    matchhistories: [entered, corrected].filter(Boolean),
+  };
+  const file = join(__dirname, '..', '..', 'docs', 'samples.json');
+  await writeFile(file, JSON.stringify(output, null, 2) + '\n', 'utf8');
+  console.log('Сохранено:', file);
   await mongoose.disconnect();
 }
 

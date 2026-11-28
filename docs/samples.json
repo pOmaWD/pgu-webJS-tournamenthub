@@ -1,0 +1,176 @@
+{
+  "users": [
+    {
+      "_id": "6afbb24c2e94060325214c06",
+      "displayName": "Капитан 1",
+      "email": "captain1@test.kz",
+      "role": "captain",
+      "active": true,
+      "createdAt": "2026-11-17T01:47:56.536Z",
+      "updatedAt": "2026-11-17T01:47:56.536Z",
+      "__v": 0
+    },
+    {
+      "_id": "6afbb24b2e94060325214c03",
+      "displayName": "Организатор",
+      "email": "organizer@test.kz",
+      "role": "organizer",
+      "active": true,
+      "createdAt": "2026-11-17T01:47:55.055Z",
+      "updatedAt": "2026-11-17T01:47:55.055Z",
+      "__v": 0
+    },
+    {
+      "_id": "6afbb24b2e94060325214c04",
+      "displayName": "Судья Один",
+      "email": "referee1@test.kz",
+      "role": "referee",
+      "active": true,
+      "createdAt": "2026-11-17T01:47:55.551Z",
+      "updatedAt": "2026-11-17T01:47:55.551Z",
+      "__v": 0
+    }
+  ],
+  "sports": [
+    {
+      "_id": "6b0a37b79b50e9dac9aef5d9",
+      "name": "Футбол",
+      "parentId": null,
+      "createdAt": "2026-11-28T02:08:55.668Z",
+      "updatedAt": "2026-11-28T02:08:55.668Z",
+      "version": 0
+    },
+    {
+      "_id": "6b0a37b89b50e9dac9aef5da",
+      "name": "Мини-футбол",
+      "parentId": "6b0a37b79b50e9dac9aef5d9",
+      "createdAt": "2026-11-28T02:08:56.155Z",
+      "updatedAt": "2026-11-28T02:08:56.155Z",
+      "version": 0
+    }
+  ],
+  "tournaments": [
+    {
+      "_id": "6b0a37bb9b50e9dac9aef5de",
+      "name": "Кубок Весны",
+      "description": "Завершённый турнир: все матчи сыграны, один счёт исправлен.",
+      "settings": {
+        "maxTeams": 4,
+        "location": "Павлодар, стадион «Центральный»"
+      },
+      "status": "finished",
+      "organizerId": "6afbb24b2e94060325214c03",
+      "sportId": "6b0a37b89b50e9dac9aef5da",
+      "guardVersion": 13,
+      "createdAt": "2026-11-28T02:08:59.061Z",
+      "updatedAt": "2026-11-28T02:09:51.287Z",
+      "version": 2
+    }
+  ],
+  "teams": [
+    {
+      "_id": "6b0a37bc9b50e9dac9aef5df",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "name": "Барсы",
+      "captainId": "6afbb24c2e94060325214c06",
+      "createdAt": "2026-11-28T02:09:00.274Z",
+      "updatedAt": "2026-11-28T02:09:07.261Z",
+      "version": 5
+    },
+    {
+      "_id": "6b0a37c59b50e9dac9aef5e5",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "name": "Соколы",
+      "captainId": "6afbb24d2e94060325214c07",
+      "createdAt": "2026-11-28T02:09:09.186Z",
+      "updatedAt": "2026-11-28T02:09:16.165Z",
+      "version": 5
+    }
+  ],
+  "players": [
+    {
+      "_id": "6b0a37bd9b50e9dac9aef5e0",
+      "teamId": "6b0a37bc9b50e9dac9aef5df",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "name": "Игрок Барсы 1",
+      "number": 1,
+      "createdAt": "2026-11-28T02:09:01.963Z",
+      "updatedAt": "2026-11-28T02:09:01.963Z",
+      "version": 0
+    },
+    {
+      "_id": "6b0a37bf9b50e9dac9aef5e1",
+      "teamId": "6b0a37bc9b50e9dac9aef5df",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "name": "Игрок Барсы 2",
+      "number": 2,
+      "createdAt": "2026-11-28T02:09:03.410Z",
+      "updatedAt": "2026-11-28T02:09:03.410Z",
+      "version": 0
+    }
+  ],
+  "matches": [
+    {
+      "_id": "6b0a37df9b50e9dac9aef5f7",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "round": 1,
+      "homeTeamId": "6b0a37bc9b50e9dac9aef5df",
+      "awayTeamId": "6b0a37d69b50e9dac9aef5f1",
+      "pairKey": "6b0a37bc9b50e9dac9aef5df-6b0a37d69b50e9dac9aef5f1",
+      "refereeId": "6afbb24b2e94060325214c04",
+      "scheduledAt": "2026-11-08T02:08:58.574Z",
+      "status": "finished",
+      "homeScore": 2,
+      "awayScore": 2,
+      "version": 2,
+      "createdAt": "2026-11-28T02:09:35.885Z",
+      "updatedAt": "2026-11-28T02:09:49.820Z"
+    },
+    {
+      "_id": "6b0a37df9b50e9dac9aef5f8",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "round": 1,
+      "homeTeamId": "6b0a37c59b50e9dac9aef5e5",
+      "awayTeamId": "6b0a37ce9b50e9dac9aef5eb",
+      "pairKey": "6b0a37c59b50e9dac9aef5e5-6b0a37ce9b50e9dac9aef5eb",
+      "refereeId": "6afbb24c2e94060325214c05",
+      "scheduledAt": "2026-11-08T02:08:58.574Z",
+      "status": "finished",
+      "homeScore": 0,
+      "awayScore": 1,
+      "version": 1,
+      "createdAt": "2026-11-28T02:09:35.885Z",
+      "updatedAt": "2026-11-28T02:09:39.814Z"
+    }
+  ],
+  "matchhistories": [
+    {
+      "_id": "6b0a37e29b50e9dac9aef5fd",
+      "matchId": "6b0a37df9b50e9dac9aef5f7",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "type": "entered",
+      "oldHomeScore": null,
+      "oldAwayScore": null,
+      "newHomeScore": 1,
+      "newAwayScore": 2,
+      "reason": "",
+      "changedBy": "6afbb24b2e94060325214c04",
+      "createdAt": "2026-11-28T02:09:38.098Z",
+      "__v": 0
+    },
+    {
+      "_id": "6b0a37ee9b50e9dac9aef603",
+      "matchId": "6b0a37df9b50e9dac9aef5f7",
+      "tournamentId": "6b0a37bb9b50e9dac9aef5de",
+      "type": "corrected",
+      "oldHomeScore": 1,
+      "oldAwayScore": 2,
+      "newHomeScore": 2,
+      "newAwayScore": 2,
+      "reason": "Уточнение протокола после просмотра записи",
+      "changedBy": "6afbb24b2e94060325214c04",
+      "createdAt": "2026-11-28T02:09:50.065Z",
+      "__v": 0
+    }
+  ]
+}

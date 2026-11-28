@@ -156,6 +156,16 @@ async function run() {
     console.log('created:', u.email, `(${u.role})`);
   }
 
+  if (process.argv.includes('--reset')) {
+    await historyModel.deleteMany({});
+    await matchModel.deleteMany({});
+    await playerModel.deleteMany({});
+    await teamModel.deleteMany({});
+    await tournamentModel.deleteMany({});
+    await sportModel.deleteMany({});
+    console.log('reset  : sports, tournaments, teams, players, matches, history');
+  }
+
   const sportIds = new Map<string, Types.ObjectId>();
   async function ensureSport(name: string, parentId: Types.ObjectId | null) {
     const found = await sportModel.findOne({ name, parentId });

@@ -51,6 +51,12 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
 
   async handleConnection(client: Socket) {
+    const ready = this.authenticate(client);
+    client.data.ready = ready;
+    await ready;
+  }
+
+  private async authenticate(client: Socket) {
     const token = (client.handshake.auth as { token?: unknown })?.token;
     if (typeof token !== 'string') {
       client.disconnect(true);
@@ -94,6 +100,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { tournamentId?: unknown },
   ) {
+    await (client.data.ready as Promise<void> | undefined);
     const user = client.data.user as SocketIdentity | undefined;
     const id = body?.tournamentId;
     if (!user || typeof id !== 'string' || !/^[0-9a-fA-F]{24}$/.test(id)) {
