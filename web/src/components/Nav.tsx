@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -17,6 +17,12 @@ export default function Nav() {
   return (
     <nav className="nav">
       <Link href="/">Турниры</Link>
+      {user?.role === 'organizer' && <Link href="/tournaments/new">Новый турнир</Link>}
+      {user?.role === 'organizer' && <Link href="/sports">Виды спорта</Link>}
+      {user?.role === 'captain' && <Link href="/teams">Мои команды</Link>}
+      {user?.role === 'referee' && <Link href="/referee">Кабинет судьи</Link>}
+      {user && <Link href="/graphql">GraphQL</Link>}
+      {user && <Link href="/me">Личный раздел</Link>}
       <span className="spacer" />
       {user ? (
         <>
@@ -28,7 +34,10 @@ export default function Nav() {
           </button>
         </>
       ) : (
-        <Link href="/login">Войти</Link>
+        <>
+          <Link href="/login">Войти</Link>
+          <Link href="/register">Регистрация</Link>
+        </>
       )}
     </nav>
   );

@@ -54,3 +54,20 @@ describe('calculateStandings', () => {
     expect(after.reduce((sum, r) => sum + r.points, 0)).toBe(3);
   });
 });
+
+describe('ручной расчёт по четырём матчам', () => {
+  it('таблица совпадает с расчётом на бумаге', () => {
+    const rows = calculateStandings(teams, [
+      { homeTeamId: 'a', awayTeamId: 'b', homeScore: 2, awayScore: 1 },
+      { homeTeamId: 'c', awayTeamId: 'd', homeScore: 0, awayScore: 0 },
+      { homeTeamId: 'a', awayTeamId: 'c', homeScore: 1, awayScore: 3 },
+      { homeTeamId: 'b', awayTeamId: 'd', homeScore: 2, awayScore: 2 },
+    ]);
+    expect(rows.map((r) => [r.teamId, r.place, r.points, r.goalDiff])).toEqual([
+      ['c', 1, 4, 2],
+      ['a', 2, 3, -1],
+      ['d', 3, 2, 0],
+      ['b', 4, 1, -1],
+    ]);
+  });
+});

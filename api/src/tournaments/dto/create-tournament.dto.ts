@@ -1,5 +1,6 @@
 import {
   IsInt,
+  IsMongoId,
   IsOptional,
   IsString,
   Max,
@@ -28,4 +29,8 @@ export class CreateTournamentDto {
   @IsString()
   @MaxLength(120)
   location?: string;
+
+  @IsOptional()
+  @IsMongoId()
+  sportId?: string;
 }

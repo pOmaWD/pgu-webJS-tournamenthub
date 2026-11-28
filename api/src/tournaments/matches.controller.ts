@@ -1,4 +1,13 @@
-import { Body, Controller, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthUser } from '../auth/auth-user';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -13,6 +22,17 @@ import { MatchesService } from './matches.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class MatchesController {
   constructor(private readonly service: MatchesService) {}
+
+  @Get('mine')
+  @Roles(Role.REFEREE)
+  mine(@Req() req: { user: AuthUser }) {
+    return this.service.listMine(req.user.id);
+  }
+
+  @Get(':id/history')
+  history(@Req() req: { user: AuthUser }, @Param('id', ParseObjectIdPipe) id: string) {
+    return this.service.history(id, req.user);
+  }
 
   @Post(':id/result')
   @Roles(Role.REFEREE)

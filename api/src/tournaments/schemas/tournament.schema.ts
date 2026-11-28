@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export enum TournamentStatus {
   DRAFT = 'draft',
@@ -32,11 +32,18 @@ export class Tournament {
   @Prop({ required: true, enum: TournamentStatus, default: TournamentStatus.DRAFT })
   status: TournamentStatus;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: true })
   organizerId: Types.ObjectId;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Sport', default: null })
+  sportId: Types.ObjectId | null;
+
+  @Prop({ type: Number, default: 0 })
+  guardVersion: number;
 }
 
 export type TournamentDocument = HydratedDocument<Tournament>;
 export const TournamentSchema = SchemaFactory.createForClass(Tournament);
 
 TournamentSchema.index({ status: 1, createdAt: -1 });
+TournamentSchema.index({ organizerId: 1, createdAt: -1 });

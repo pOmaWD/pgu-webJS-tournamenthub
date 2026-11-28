@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export enum HistoryType {
   ENTERED = 'entered',
@@ -8,10 +8,10 @@ export enum HistoryType {
 
 @Schema({ timestamps: { createdAt: true, updatedAt: false } })
 export class MatchHistory {
-  @Prop({ type: Types.ObjectId, ref: 'Match', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Match', required: true })
   matchId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Tournament', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Tournament', required: true })
   tournamentId: Types.ObjectId;
 
   @Prop({ required: true, enum: HistoryType })
@@ -32,7 +32,7 @@ export class MatchHistory {
   @Prop({ trim: true, maxlength: 500, default: '' })
   reason: string;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: true })
   changedBy: Types.ObjectId;
 }
 

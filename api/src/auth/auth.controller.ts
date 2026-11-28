@@ -31,7 +31,7 @@ export class AuthController {
   @HttpCode(204)
   @UseGuards(JwtAuthGuard)
   logout() {
-    // JWT без серверного отзыва: клиент просто удаляет токен
+    return;
   }
 
   @Get('me')

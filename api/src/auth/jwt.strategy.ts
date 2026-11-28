@@ -17,7 +17,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  // вызывается на КАЖДОМ защищённом запросе: проверяем, что аккаунт ещё существует и активен
   async validate(payload: { sub: string }) {
     const user = await this.users.findById(payload.sub);
     if (!user || !user.active) throw new UnauthorizedException();

@@ -1,4 +1,4 @@
-﻿* {
+* {
   box-sizing: border-box;
 }
 
@@ -120,4 +120,137 @@ td {
   align-items: center;
   margin-top: 12px;
   flex-wrap: wrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.inline-form input[type='number'] {
+  width: 80px;
+}
+
+.checks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.checks label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+textarea {
+  padding: 8px;
+  border: 1px solid #b5b8c0;
+  border-radius: 6px;
+  font: inherit;
+  max-width: 100%;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 1.6rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.muted {
+  color: #5a5d66;
+}
+
+.status-ok {
+  color: #1b6e2f;
+}
+
+button.secondary {
+  background: #fff;
+  color: #0b5cd5;
+}
+
+button.danger {
+  background: #b3261e;
+  border-color: #b3261e;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.facts dt {
+  color: #5a5d66;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+fieldset {
+  border: 1px solid #dcdde1;
+  border-radius: 6px;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+tfoot th {
+  border-top: 2px solid #b5b8c0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 8px;
+  }
+
+  .form {
+    max-width: 100%;
+  }
+
+  .form input,
+  .form select,
+  .form textarea {
+    width: 100%;
+  }
+
+  .nav {
+    gap: 8px;
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+  }
 }
