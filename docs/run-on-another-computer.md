@@ -31,7 +31,7 @@
 
 ### Быстрый способ: один скрипт
 
-1. Скачать код: на GitHub выбрать ветку `full-build`, Code → Download ZIP, распаковать в папку, например на рабочий стол.
+1. Скачать код: на странице репозитория на GitHub (ветка `main`) нажать Code → Download ZIP, распаковать в папку, например на рабочий стол.
 2. Если `node -v` показывает, что Node.js нет или версия ниже 20.19, положить портативный Node.js в папку `node-portable` внутри проекта (см. вариант А, пункт 1). Скрипт найдёт его сам.
 3. Дважды щёлкнуть `setup-from-github.cmd`. Скрипт спросит пароль от базы Atlas (пользователь admin), создаст оба файла `.env`, установит пакеты, соберёт api и web и запустит сайт. Занимает 10-20 минут.
 4. Открыть http://localhost:3001.
@@ -46,9 +46,9 @@ set PATH=C:\путь\к\node-portable;%PATH%
 ```
 2. Получить код. Если установлен git:
 ```
-git clone -b full-build https://github.com/pOmaWD/pgu-webJS-tournamenthub.git
+git clone https://github.com/pOmaWD/pgu-webJS-tournamenthub.git
 ```
-Если git нет: открыть репозиторий на GitHub, выбрать ветку `full-build`, Code → Download ZIP, распаковать.
+Если git нет: открыть репозиторий на GitHub (ветка `main`), Code → Download ZIP, распаковать.
 3. Установить пакеты в трёх папках:
 ```
 cd pgu-webJS-tournamenthub\api
