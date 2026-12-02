@@ -115,7 +115,7 @@ export default function SchedulePanel({ tournament, teams, matches, isOwner, onC
                 <th>Хозяева</th>
                 <th>Гости</th>
                 <th>Судья</th>
-                <th>Счёт (голы)</th>
+                <th>Счёт</th>
                 <th>Статус</th>
               </tr>
             </thead>
@@ -127,8 +127,16 @@ export default function SchedulePanel({ tournament, teams, matches, isOwner, onC
                   <td>{m.homeTeamId.name}</td>
                   <td>{m.awayTeamId.name}</td>
                   <td>{m.refereeId?.displayName ?? 'не назначен'}</td>
-                  <td>{scoreLabel(m.homeScore, m.awayScore)}</td>
-                  <td>{m.status === 'finished' ? 'сыгран' : 'ожидается'}</td>
+                  <td>
+                    <span className={m.homeScore === null ? 'muted' : 'score'}>
+                      {scoreLabel(m.homeScore, m.awayScore)}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={m.status === 'finished' ? 'badge badge-finished' : 'badge'}>
+                      {m.status === 'finished' ? 'сыгран' : 'ожидается'}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

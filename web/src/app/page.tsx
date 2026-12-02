@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import StateView from '@/components/StateView';
+import StatusBadge from '@/components/StatusBadge';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/format';
@@ -62,43 +63,49 @@ export default function CatalogPage() {
       <h1>Каталог турниров</h1>
 
       <form className="filters" onSubmit={handleSearch}>
-        <label htmlFor="search">Поиск по названию</label>
-        <input
-          id="search"
-          value={search}
-          maxLength={100}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <label htmlFor="status">Статус</label>
-        <select
-          id="status"
-          value={status}
-          onChange={(e) => {
-            setPage(1);
-            setStatus(e.target.value as TournamentStatus | '');
-          }}
-        >
-          <option value="">Все</option>
-          <option value="draft">{statusLabels.draft}</option>
-          <option value="scheduled">{statusLabels.scheduled}</option>
-          <option value="finished">{statusLabels.finished}</option>
-        </select>
-        <label htmlFor="sport">Вид спорта</label>
-        <select
-          id="sport"
-          value={sportId}
-          onChange={(e) => {
-            setPage(1);
-            setSportId(e.target.value);
-          }}
-        >
-          <option value="">Все</option>
-          {sports.map((s) => (
-            <option key={s._id} value={s._id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor="search">Поиск по названию</label>
+          <input
+            id="search"
+            value={search}
+            maxLength={100}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="status">Статус</label>
+          <select
+            id="status"
+            value={status}
+            onChange={(e) => {
+              setPage(1);
+              setStatus(e.target.value as TournamentStatus | '');
+            }}
+          >
+            <option value="">Все</option>
+            <option value="draft">{statusLabels.draft}</option>
+            <option value="scheduled">{statusLabels.scheduled}</option>
+            <option value="finished">{statusLabels.finished}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="sport">Вид спорта</label>
+          <select
+            id="sport"
+            value={sportId}
+            onChange={(e) => {
+              setPage(1);
+              setSportId(e.target.value);
+            }}
+          >
+            <option value="">Все</option>
+            {sports.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <button type="submit">Найти</button>
       </form>
 
@@ -132,7 +139,9 @@ export default function CatalogPage() {
                       <td>{t.sportId?.name ?? 'не указан'}</td>
                       <td>{t.settings.location || 'не указано'}</td>
                       <td>{t.settings.maxTeams}</td>
-                      <td>{statusLabels[t.status]}</td>
+                      <td>
+                        <StatusBadge status={t.status} />
+                      </td>
                       <td>{formatDateTime(t.createdAt)}</td>
                     </tr>
                   ))}
@@ -140,7 +149,7 @@ export default function CatalogPage() {
               </table>
             </div>
             <div className="pager">
-              <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <button type="button" className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 Назад
               </button>
               <span>
@@ -148,6 +157,7 @@ export default function CatalogPage() {
               </span>
               <button
                 type="button"
+                className="secondary"
                 disabled={page >= totalPages}
                 onClick={() => setPage(page + 1)}
               >

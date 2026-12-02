@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useCallback } from 'react';
 import RequireAuth from '@/components/RequireAuth';
 import StateView from '@/components/StateView';
+import StatusBadge from '@/components/StatusBadge';
 import { api } from '@/lib/api';
 import { useResource } from '@/lib/use-resource';
-import { statusLabels, type MyTeam } from '@/lib/types';
+import { type MyTeam } from '@/lib/types';
 
 function MyTeams() {
   const load = useCallback(() => api<MyTeam[]>('/teams/mine'), []);
@@ -39,7 +40,9 @@ function MyTeams() {
                   <td>
                     <Link href={`/tournaments/${t.tournamentId._id}`}>{t.tournamentId.name}</Link>
                   </td>
-                  <td>{statusLabels[t.tournamentId.status]}</td>
+                  <td>
+                    <StatusBadge status={t.tournamentId.status} />
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -19,40 +19,120 @@ import {
   TournamentStatus,
 } from './tournaments/schemas/tournament.schema';
 import { TournamentsService } from './tournaments/tournaments.service';
-import { Role } from './users/user.schema';
+import { Role, User, UserDocument } from './users/user.schema';
 import { UsersService } from './users/users.service';
 
 const DEMO_PASSWORD = 'Password12345';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DEMO_USERS = [
-  { displayName: 'Организатор', email: 'organizer@test.kz', role: Role.ORGANIZER },
-  { displayName: 'Судья Один', email: 'referee1@test.kz', role: Role.REFEREE },
-  { displayName: 'Судья Два', email: 'referee2@test.kz', role: Role.REFEREE },
-  ...Array.from({ length: 8 }, (_, i) => ({
-    displayName: `Капитан ${i + 1}`,
-    email: `captain${i + 1}@test.kz`,
-    role: Role.CAPTAIN,
-  })),
-  { displayName: 'Посторонний', email: 'outsider@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Литвиненко Роман', email: 'organizer@test.kz', role: Role.ORGANIZER },
+  { displayName: 'Судья 1', email: 'referee1@test.kz', role: Role.REFEREE },
+  { displayName: 'Судья 2', email: 'referee2@test.kz', role: Role.REFEREE },
+  { displayName: 'Тренер 1', email: 'captain1@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 2', email: 'captain2@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 3', email: 'captain3@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 4', email: 'captain4@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 5', email: 'captain5@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 6', email: 'captain6@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 7', email: 'captain7@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 8', email: 'captain8@test.kz', role: Role.CAPTAIN },
+  { displayName: 'Тренер 9', email: 'outsider@test.kz', role: Role.CAPTAIN },
 ];
 
-const TEAM_NAMES = [
-  'Барсы',
-  'Соколы',
-  'Тигры',
-  'Волки',
-  'Орлы',
-  'Медведи',
-  'Ястребы',
-  'Львы',
+const FIRST_NAMES_MALE = [
+  'Александр',
+  'Дмитрий',
+  'Максим',
+  'Артём',
+  'Иван',
+  'Никита',
+  'Данияр',
+  'Алихан',
+  'Ерлан',
+  'Дамир',
+  'Тимур',
+  'Арман',
 ];
+const FIRST_NAMES_FEMALE = [
+  'Анастасия',
+  'Мария',
+  'Алина',
+  'Дарья',
+  'Айгерим',
+  'Аружан',
+  'Динара',
+  'Мадина',
+];
+const SURNAMES = [
+  'Иванов',
+  'Смирнов',
+  'Кузнецов',
+  'Попов',
+  'Васильев',
+  'Петров',
+  'Соколов',
+  'Новиков',
+  'Ахметов',
+  'Омаров',
+  'Касымов',
+  'Жумабаев',
+  'Искаков',
+  'Сериков',
+  'Смагулов',
+  'Муратов',
+];
+
+function playerName(index: number) {
+  const total = FIRST_NAMES_MALE.length + FIRST_NAMES_FEMALE.length;
+  const position = index % total;
+  const female = position >= FIRST_NAMES_MALE.length;
+  const first = female
+    ? FIRST_NAMES_FEMALE[position - FIRST_NAMES_MALE.length]
+    : FIRST_NAMES_MALE[position];
+  const surname = SURNAMES[(index * 3 + Math.floor(index / total) + 5) % SURNAMES.length];
+  return `${first} ${female ? `${surname}а` : surname}`;
+}
+
+type ScoreFn = (i: number) => [number, number];
+
+const SCORES: Record<string, ScoreFn> = {
+  basketball: (i) => {
+    const home = 58 + ((i * 7) % 23);
+    const away = 54 + ((i * 11) % 21);
+    return [home, home === away ? away + 1 : away];
+  },
+  volleyball: (i) =>
+    [
+      [3, 0],
+      [3, 1],
+      [2, 3],
+      [3, 2],
+      [1, 3],
+      [3, 1],
+      [0, 3],
+      [3, 0],
+      [3, 2],
+    ][i % 9] as [number, number],
+  chess: (i) =>
+    [
+      [3, 1],
+      [2, 2],
+      [1, 3],
+      [4, 0],
+      [2, 2],
+      [3, 1],
+    ][i % 6] as [number, number],
+  esports: (i) => [13, (i * 5 + 3) % 12],
+};
 
 interface TournamentPlan {
   name: string;
   description: string;
   location: string;
   sport: string;
+  scores: keyof typeof SCORES;
+  roster: number;
   maxTeams: number;
   captains: number[];
   teamNames: string[];
@@ -64,52 +144,71 @@ interface TournamentPlan {
 
 const PLANS: TournamentPlan[] = [
   {
-    name: 'Кубок Весны',
+    name: 'Первенство школ Павлодара по баскетболу',
     description: 'Завершённый турнир: все матчи сыграны, один счёт исправлен.',
-    location: 'Павлодар, стадион «Центральный»',
-    sport: 'Мини-футбол',
+    location: 'Павлодар',
+    sport: 'Баскетбол',
+    scores: 'basketball',
+    roster: 5,
     maxTeams: 4,
     captains: [1, 2, 3, 4],
-    teamNames: TEAM_NAMES.slice(0, 4),
+    teamNames: ['СОШ №21', 'СОШ №17', 'СОШ №31', 'ДЮСШ №1'],
     scheduleOffsetDays: -20,
     results: 6,
     corrections: 1,
     finish: true,
   },
   {
-    name: 'Лига Лета',
+    name: 'Студенческий турнир по волейболу',
     description: 'Идущий турнир: часть матчей сыграна, есть исправления.',
-    location: 'Павлодар, спорткомплекс «Юность»',
-    sport: 'Футбол',
+    location: 'Павлодар',
+    sport: 'Волейбол',
+    scores: 'volleyball',
+    roster: 6,
     maxTeams: 6,
     captains: [1, 2, 3, 4, 5, 6],
-    teamNames: TEAM_NAMES.slice(0, 6),
+    teamNames: [
+      'ПГУ им. Торайгырова',
+      'КИТ колледж',
+      'Павлодарский педагогический университет',
+      'Павлодарский высший медицинский колледж',
+      'Павлодарский химико-механический колледж',
+      'Педагогический высший колледж имени Б. Ахметова',
+    ],
     scheduleOffsetDays: -3,
     results: 9,
     corrections: 2,
     finish: false,
   },
   {
-    name: 'Осенний турнир',
+    name: 'Командный турнир по шахматам среди школ',
     description: 'Расписание создано, матчи впереди.',
-    location: 'Павлодар, ФОК «Темiртау»',
-    sport: 'Мини-футбол',
+    location: 'Павлодар',
+    sport: 'Шахматы',
+    scores: 'chess',
+    roster: 4,
     maxTeams: 4,
     captains: [5, 6, 7, 8],
-    teamNames: TEAM_NAMES.slice(4, 8),
+    teamNames: ['СОШ №24', 'СОШ №30', 'СОШ №45', 'СОШ №36'],
     scheduleOffsetDays: 2,
     results: 0,
     corrections: 0,
     finish: false,
   },
   {
-    name: 'Зимний кубок',
+    name: 'Турнир колледжей области по Counter-Strike 5 на 5',
     description: 'Идёт набор команд.',
-    location: 'Павлодар, ледовая арена',
-    sport: 'Хоккей',
+    location: 'Павлодарская область',
+    sport: 'Counter-Strike 5 на 5',
+    scores: 'esports',
+    roster: 5,
     maxTeams: 6,
     captains: [1, 2, 3],
-    teamNames: TEAM_NAMES.slice(0, 3),
+    teamNames: [
+      'Экибастузский политехнический колледж',
+      'Аксуский высший многопрофильный колледж имени Ж. Мусы',
+      'Аксуский колледж чёрной металлургии',
+    ],
     scheduleOffsetDays: null,
     results: 0,
     corrections: 0,
@@ -138,6 +237,9 @@ async function run() {
   const sportModel = app.get<Model<SportDocument>>(getModelToken(Sport.name), {
     strict: false,
   });
+  const userModel = app.get<Model<UserDocument>>(getModelToken(User.name), {
+    strict: false,
+  });
   const playerModel = app.get<Model<PlayerDocument>>(getModelToken(Player.name), {
     strict: false,
   });
@@ -148,7 +250,9 @@ async function run() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   for (const u of DEMO_USERS) {
-    if (await users.findByEmail(u.email)) {
+    const existing = await users.findByEmail(u.email);
+    if (existing) {
+      await userModel.updateOne({ _id: existing._id }, { $set: { displayName: u.displayName } });
       console.log('exists :', u.email);
       continue;
     }
@@ -173,11 +277,13 @@ async function run() {
     sportIds.set(name, sport._id);
     return sport._id;
   }
-  const football = await ensureSport('Футбол', null);
-  await ensureSport('Мини-футбол', football);
-  await ensureSport('Хоккей', null);
   await ensureSport('Баскетбол', null);
-  await ensureSport('Стритбол', sportIds.get('Баскетбол') as Types.ObjectId);
+  const volleyball = await ensureSport('Волейбол', null);
+  await ensureSport('Пляжный волейбол', volleyball);
+  await ensureSport('Шахматы', null);
+  const esports = await ensureSport('Киберспорт', null);
+  await ensureSport('Counter-Strike 5 на 5', esports);
+  await ensureSport('Counter-Strike 2 на 2', esports);
 
   const organizer = await users.findByEmail('organizer@test.kz');
   if (!organizer) throw new Error('organizer missing');
@@ -189,6 +295,7 @@ async function run() {
 
   const now = Date.now();
   let operations = 0;
+  let playerIndex = 0;
 
   for (const plan of PLANS) {
     const expectedStatus =
@@ -234,11 +341,12 @@ async function run() {
       });
       operations += 1;
       const captain = await users.findByEmail(email);
-      for (let n = 1; n <= 5; n++) {
+      for (let n = 1; n <= plan.roster; n++) {
         await players.addPlayer(String(team?._id), String(captain?.id), {
-          name: `Игрок ${plan.teamNames[i]} ${n}`,
+          name: playerName(playerIndex),
           number: n,
         });
+        playerIndex += 1;
         operations += 1;
       }
     }
@@ -268,9 +376,10 @@ async function run() {
     }
     for (let i = 0; i < plan.results; i++) {
       const m = matches[i];
+      const [homeScore, awayScore] = SCORES[plan.scores](i);
       await matchesService.enterResult(m._id.toString(), String(m.refereeId), {
-        homeScore: (i * 7 + 1) % 4,
-        awayScore: (i * 5 + 2) % 3,
+        homeScore,
+        awayScore,
       });
       operations += 1;
     }

@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import mongoose from 'mongoose';
 
-const DEMO_TOURNAMENT = 'Кубок Весны';
+const DEMO_TOURNAMENT = 'Первенство школ Павлодара по баскетболу';
 
 async function main() {
   dotenv.config({ quiet: true });

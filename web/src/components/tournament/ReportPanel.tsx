@@ -52,8 +52,8 @@ export default function ReportPanel({ tournament, report, isOwner }: Props) {
               <tr>
                 <th>Тур</th>
                 <th>Матчей сыграно</th>
-                <th>Голов всего</th>
-                <th>Среднее голов за матч</th>
+                <th>Забито всего</th>
+                <th>Среднее за матч</th>
               </tr>
             </thead>
             <tbody>
@@ -98,7 +98,7 @@ export default function ReportPanel({ tournament, report, isOwner }: Props) {
               <tr>
                 <th>Группа</th>
                 <th>Матчей</th>
-                <th>Голов всего</th>
+                <th>Забито всего</th>
                 <th>Среднее</th>
               </tr>
             </thead>

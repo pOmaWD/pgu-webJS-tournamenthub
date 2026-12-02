@@ -108,7 +108,7 @@ function MatchCard({ match, onChanged }: { match: Match; onChanged: () => void }
         <form className="form" onSubmit={handleSubmit} noValidate>
           <ActionError error={action.error} conflict={action.conflict} onRefresh={onChanged} />
           <div className="inline-form">
-            <label htmlFor={`home-${match._id}`}>Голы: {match.homeTeamId.name}</label>
+            <label htmlFor={`home-${match._id}`}>Счёт: {match.homeTeamId.name}</label>
             <input
               id={`home-${match._id}`}
               type="number"
@@ -120,7 +120,7 @@ function MatchCard({ match, onChanged }: { match: Match; onChanged: () => void }
               aria-invalid={Boolean(action.fields.homeScore)}
               required
             />
-            <label htmlFor={`away-${match._id}`}>Голы: {match.awayTeamId.name}</label>
+            <label htmlFor={`away-${match._id}`}>Счёт: {match.awayTeamId.name}</label>
             <input
               id={`away-${match._id}`}
               type="number"

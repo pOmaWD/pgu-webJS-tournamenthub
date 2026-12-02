@@ -90,4 +90,4 @@ npm run script:explain
 
 ### Образцы данных
 
-Файл docs/samples.json создаётся командой `npm run script:samples` из демо-данных (турнир «Кубок Весны»).
+Файл docs/samples.json создаётся командой `npm run script:samples` из демо-данных (турнир «Первенство школ Павлодара по баскетболу»).

@@ -8,7 +8,7 @@ export default function StandingsPanel({ rows }: { rows: StandingRow[] }) {
         <p className="muted">В турнире пока нет команд.</p>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="standings">
             <thead>
               <tr>
                 <th>Место</th>
@@ -17,9 +17,9 @@ export default function StandingsPanel({ rows }: { rows: StandingRow[] }) {
                 <th title="Победы">В</th>
                 <th title="Ничьи">Н</th>
                 <th title="Поражения">П</th>
-                <th title="Забито голов">ГЗ</th>
-                <th title="Пропущено голов">ГП</th>
-                <th title="Разность мячей">Разность</th>
+                <th title="Забито (голы, очки, раунды)">Заб</th>
+                <th title="Пропущено (голы, очки, раунды)">Проп</th>
+                <th title="Разность забитых и пропущенных">Разность</th>
                 <th title="Очки: победа 3, ничья 1, поражение 0">Очки</th>
               </tr>
             </thead>

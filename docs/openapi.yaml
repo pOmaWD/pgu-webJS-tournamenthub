@@ -216,7 +216,7 @@ paths:
                 maxTeams: { type: integer, minimum: 4, maximum: 8 }
                 location: { type: string, maxLength: 120 }
                 sportId: { type: string }
-            example: { name: Кубок Весны, maxTeams: 4, location: Павлодар }
+            example: { name: Первенство школ Павлодара по баскетболу, maxTeams: 4, location: Павлодар }
       responses:
         '201':
           description: Создан со статусом draft
@@ -392,7 +392,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/StandingRow' }
               example:
-                - { place: 1, teamId: 64f0c0000000000000000001, teamName: Барсы, played: 1, wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 1, goalDiff: 1, points: 3 }
+                - { place: 1, teamId: 64f0c0000000000000000001, teamName: СОШ №21, played: 1, wins: 1, draws: 0, losses: 0, goalsFor: 64, goalsAgainst: 58, goalDiff: 6, points: 3 }
         '404': { $ref: '#/components/responses/NotFound' }
   /tournaments/{id}/report:
     get:
@@ -444,7 +444,7 @@ paths:
           description: CSV с BOM, значения-формулы нейтрализуются префиксом апострофа
           content:
             text/csv:
-              example: "round,home_team,away_team,status,home_score,away_score,referee,scheduled_at_utc\r\n1,Барсы,Соколы,finished,2,1,Судья Один,2026-11-29T07:00:00.000Z\r\n"
+              example: "round,home_team,away_team,status,home_score,away_score,referee,scheduled_at_utc\r\n1,СОШ №21,СОШ №17,finished,64,58,Судья 1,2026-11-29T07:00:00.000Z\r\n"
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

@@ -6,13 +6,13 @@ import { io } from 'socket.io-client';
 import ActionError from '@/components/ActionError';
 import RequireAuth from '@/components/RequireAuth';
 import StateView from '@/components/StateView';
+import StatusBadge from '@/components/StatusBadge';
 import { api, getToken, SOCKET_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/format';
 import { useAction } from '@/lib/use-action';
 import { useResource } from '@/lib/use-resource';
 import {
-  statusLabels,
   type Match,
   type ReportRow,
   type StandingRow,
@@ -108,7 +108,9 @@ function TournamentContent({ id }: { id: string }) {
             <h1 id="tournament-title">{data.tournament.name}</h1>
             <dl className="facts">
               <dt>Статус</dt>
-              <dd>{statusLabels[data.tournament.status]}</dd>
+              <dd>
+                <StatusBadge status={data.tournament.status} />
+              </dd>
               <dt>Вид спорта</dt>
               <dd>{data.tournament.sportId?.name ?? 'не указан'}</dd>
               <dt>Место</dt>

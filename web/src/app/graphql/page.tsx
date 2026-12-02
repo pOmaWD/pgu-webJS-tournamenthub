@@ -4,10 +4,11 @@ import { useCallback, useState } from 'react';
 import ActionError from '@/components/ActionError';
 import RequireAuth from '@/components/RequireAuth';
 import StateView from '@/components/StateView';
+import StatusBadge from '@/components/StatusBadge';
 import { graphql } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { useResource } from '@/lib/use-resource';
-import { statusLabels, type StandingRow, type TournamentStatus } from '@/lib/types';
+import { type StandingRow, type TournamentStatus } from '@/lib/types';
 
 interface GqlTournament {
   id: string;
@@ -97,7 +98,9 @@ function GraphqlContent() {
                   <td>{t.name}</td>
                   <td>{t.sport ?? 'не указан'}</td>
                   <td>{t.maxTeams}</td>
-                  <td>{statusLabels[t.status]}</td>
+                  <td>
+                    <StatusBadge status={t.status} />
+                  </td>
                   <td>
                     <button type="button" className="secondary" onClick={() => show(t)}>
                       Показать
