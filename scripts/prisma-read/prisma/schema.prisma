@@ -1,0 +1,19 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+model Sport {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  parentId  String?  @db.ObjectId
+  version   Int
+  createdAt DateTime @db.Date
+  updatedAt DateTime @db.Date
+
+  @@map("sports")
+}

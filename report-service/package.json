@@ -1,0 +1,17 @@
+{
+  "name": "report-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Небольшой сервис сводных отчётов TournamentHub",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

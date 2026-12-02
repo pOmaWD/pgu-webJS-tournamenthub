@@ -1,0 +1,83 @@
+@api = http://localhost:4000/api/v1
+@organizer = {{loginOrganizer.response.body.accessToken}}
+@referee = {{loginReferee.response.body.accessToken}}
+
+### Вход организатора
+# @name loginOrganizer
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "organizer@test.kz", "password": "Password12345" }
+
+### Вход судьи
+# @name loginReferee
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "referee1@test.kz", "password": "Password12345" }
+
+### Каталог турниров
+GET {{api}}/tournaments?page=1&limit=10
+Authorization: Bearer {{organizer}}
+
+### Создание турнира (ошибка: название короче 3 символов)
+POST {{api}}/tournaments
+Authorization: Bearer {{organizer}}
+Content-Type: application/json
+
+{ "name": "ab", "maxTeams": 4 }
+
+### Создание турнира
+POST {{api}}/tournaments
+Authorization: Bearer {{organizer}}
+Content-Type: application/json
+
+{ "name": "Кубок проверки", "maxTeams": 4, "location": "Павлодар" }
+
+### Мои матчи судьи
+GET {{api}}/matches/mine
+Authorization: Bearer {{referee}}
+
+### Внесение результата (подставьте id матча)
+POST {{api}}/matches/PUT_MATCH_ID_HERE/result
+Authorization: Bearer {{referee}}
+Content-Type: application/json
+
+{ "homeScore": 2, "awayScore": 1 }
+
+### Исправление результата (подставьте id матча и текущую version)
+PATCH {{api}}/matches/PUT_MATCH_ID_HERE/result
+Authorization: Bearer {{referee}}
+Content-Type: application/json
+
+{ "homeScore": 0, "awayScore": 3, "reason": "Ошибка в протоколе", "version": 1 }
+
+### Таблица (подставьте id турнира)
+GET {{api}}/tournaments/PUT_TOURNAMENT_ID_HERE/standings
+Authorization: Bearer {{organizer}}
+
+### Отчёт по турам
+GET {{api}}/tournaments/PUT_TOURNAMENT_ID_HERE/report
+Authorization: Bearer {{organizer}}
+
+### Сводка через сервис отчётов
+GET {{api}}/tournaments/PUT_TOURNAMENT_ID_HERE/report/summary
+Authorization: Bearer {{organizer}}
+
+### CSV
+GET {{api}}/reports/export.csv?tournamentId=PUT_TOURNAMENT_ID_HERE
+Authorization: Bearer {{organizer}}
+
+### GraphQL: список
+POST http://localhost:4000/graphql
+Authorization: Bearer {{organizer}}
+Content-Type: application/json
+
+{ "query": "{ tournaments(page: 1, limit: 5) { total items { id name status } } }" }
+
+### GraphQL: таблица
+POST http://localhost:4000/graphql
+Authorization: Bearer {{organizer}}
+Content-Type: application/json
+
+{ "query": "{ tournamentStandings(id: \"PUT_TOURNAMENT_ID_HERE\") { place teamName points goalDiff } }" }

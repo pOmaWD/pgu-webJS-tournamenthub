@@ -18,7 +18,6 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    // bcrypt учитывает только первые 72 БАЙТА (кириллица = 2 байта на символ)
     if (Buffer.byteLength(dto.password, 'utf8') > 72) {
       throw new BadRequestException('Пароль слишком длинный (максимум 72 байта)');
     }
@@ -27,7 +26,7 @@ export class AuthService {
       displayName: dto.displayName,
       email: dto.email.trim().toLowerCase(),
       passwordHash,
-      role: Role.CAPTAIN, // обычная роль; остальные роли только через seed
+      role: Role.CAPTAIN,
     });
     return this.issueToken(user);
   }
@@ -37,7 +36,6 @@ export class AuthService {
     const ok =
       user && user.active && (await bcrypt.compare(dto.password, user.passwordHash));
     if (!ok) {
-      // одно и то же сообщение для неверного email и неверного пароля
       throw new UnauthorizedException('Неверный email или пароль');
     }
     return this.issueToken(user);

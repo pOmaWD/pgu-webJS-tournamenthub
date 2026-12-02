@@ -1,47 +1,42 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import StateView from '@/components/StateView';
+import StatusBadge from '@/components/StatusBadge';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { Page, statusLabels, Tournament, TournamentStatus } from '@/lib/types';
-
-type ViewState = 'loading' | 'success' | 'empty' | 'error' | 'forbidden';
+import { formatDateTime } from '@/lib/format';
+import { useResource } from '@/lib/use-resource';
+import { Page, Sport, statusLabels, Tournament, TournamentStatus } from '@/lib/types';
 
 const LIMIT = 10;
 
 export default function CatalogPage() {
   const { user } = useAuth();
-  const [data, setData] = useState<Page<Tournament> | null>(null);
-  const [state, setState] = useState<ViewState>('loading');
-  const [errorMessage, setErrorMessage] = useState('');
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<TournamentStatus | ''>('');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
+  const [sportId, setSportId] = useState('');
+  const [sports, setSports] = useState<Sport[]>([]);
 
-  const load = useCallback(async () => {
-    setState('loading');
+  const load = useCallback(() => {
     const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
     if (status) params.set('status', status);
     if (query) params.set('q', query);
-    try {
-      const result = await api<Page<Tournament>>(`/tournaments?${params.toString()}`);
-      setData(result);
-      setState(result.items.length === 0 ? 'empty' : 'success');
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 403) {
-        setState('forbidden');
-      } else {
-        setErrorMessage(e instanceof ApiError ? e.message : 'Неизвестная ошибка');
-        setState('error');
-      }
-    }
-  }, [page, status, query]);
+    if (sportId) params.set('sportId', sportId);
+    return api<Page<Tournament>>(`/tournaments?${params.toString()}`);
+  }, [page, status, query, sportId]);
+
+  const list = useResource(load, Boolean(user));
 
   useEffect(() => {
-    if (user) load();
-  }, [user, load]);
+    if (!user) return;
+    api<Page<Sport>>('/sports?limit=100')
+      .then((result) => setSports(result.items))
+      .catch(() => setSports([]));
+  }, [user]);
 
   function handleSearch(event: FormEvent) {
     event.preventDefault();
@@ -60,6 +55,7 @@ export default function CatalogPage() {
     );
   }
 
+  const data = list.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
   return (
@@ -67,89 +63,110 @@ export default function CatalogPage() {
       <h1>Каталог турниров</h1>
 
       <form className="filters" onSubmit={handleSearch}>
-        <label htmlFor="search">Поиск по названию</label>
-        <input
-          id="search"
-          value={search}
-          maxLength={100}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <label htmlFor="status">Статус</label>
-        <select
-          id="status"
-          value={status}
-          onChange={(e) => {
-            setPage(1);
-            setStatus(e.target.value as TournamentStatus | '');
-          }}
-        >
-          <option value="">Все</option>
-          <option value="draft">{statusLabels.draft}</option>
-          <option value="scheduled">{statusLabels.scheduled}</option>
-          <option value="finished">{statusLabels.finished}</option>
-        </select>
+        <div className="field">
+          <label htmlFor="search">Поиск по названию</label>
+          <input
+            id="search"
+            value={search}
+            maxLength={100}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="status">Статус</label>
+          <select
+            id="status"
+            value={status}
+            onChange={(e) => {
+              setPage(1);
+              setStatus(e.target.value as TournamentStatus | '');
+            }}
+          >
+            <option value="">Все</option>
+            <option value="draft">{statusLabels.draft}</option>
+            <option value="scheduled">{statusLabels.scheduled}</option>
+            <option value="finished">{statusLabels.finished}</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="sport">Вид спорта</label>
+          <select
+            id="sport"
+            value={sportId}
+            onChange={(e) => {
+              setPage(1);
+              setSportId(e.target.value);
+            }}
+          >
+            <option value="">Все</option>
+            {sports.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <button type="submit">Найти</button>
       </form>
 
-      {state === 'loading' && <p>Загрузка...</p>}
-      {state === 'empty' && <p>Турниров по этим условиям нет.</p>}
-      {state === 'forbidden' && <p className="alert">У вас нет доступа к каталогу.</p>}
-      {state === 'error' && (
-        <div className="alert" role="alert">
-          <p>{errorMessage}</p>
-          <button type="button" onClick={load}>
-            Повторить
-          </button>
-        </div>
-      )}
-
-      {state === 'success' && data && (
-        <>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Название</th>
-                  <th>Место</th>
-                  <th>Команд (максимум)</th>
-                  <th>Статус</th>
-                  <th>Создан (Asia/Almaty)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((t) => (
-                  <tr key={t._id}>
-                    <td>{t.name}</td>
-                    <td>{t.settings.location || 'не указано'}</td>
-                    <td>{t.settings.maxTeams}</td>
-                    <td>{statusLabels[t.status]}</td>
-                    <td>
-                      {new Date(t.createdAt).toLocaleString('ru-RU', {
-                        timeZone: 'Asia/Almaty',
-                      })}
-                    </td>
+      <StateView
+        status={list.status}
+        error={list.error}
+        empty={data?.items.length === 0}
+        emptyText="Турниров по этим условиям нет."
+        onRetry={list.reload}
+      >
+        {data && (
+          <>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Название</th>
+                    <th>Вид спорта</th>
+                    <th>Место</th>
+                    <th>Команд (максимум)</th>
+                    <th>Статус</th>
+                    <th>Создан (Asia/Almaty)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="pager">
-            <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              Назад
-            </button>
-            <span>
-              Страница {data.page} из {totalPages} (всего: {data.total})
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Вперёд
-            </button>
-          </div>
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {data.items.map((t) => (
+                    <tr key={t._id}>
+                      <td>
+                        <Link href={`/tournaments/${t._id}`}>{t.name}</Link>
+                      </td>
+                      <td>{t.sportId?.name ?? 'не указан'}</td>
+                      <td>{t.settings.location || 'не указано'}</td>
+                      <td>{t.settings.maxTeams}</td>
+                      <td>
+                        <StatusBadge status={t.status} />
+                      </td>
+                      <td>{formatDateTime(t.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="pager">
+              <button type="button" className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                Назад
+              </button>
+              <span>
+                Страница {data.page} из {totalPages} (всего: {data.total})
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Вперёд
+              </button>
+            </div>
+          </>
+        )}
+      </StateView>
     </div>
   );
 }

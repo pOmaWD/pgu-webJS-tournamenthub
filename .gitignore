@@ -1,4 +1,8 @@
 node_modules/
 .env
+.env.local
 dist/
+.next/
 *.tsbuildinfo
+coverage/
+node-portable/

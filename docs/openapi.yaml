@@ -1,0 +1,763 @@
+openapi: 3.0.3
+info:
+  title: TournamentHub API
+  version: 1.0.0
+  description: >
+    Круговые спортивные турниры. Все маршруты, кроме /graphql, имеют префикс /api/v1.
+    Защищённые маршруты требуют заголовок Authorization: Bearer JWT (срок жизни 60 минут).
+servers:
+  - url: http://localhost:4000/api/v1
+tags:
+  - name: auth
+  - name: tournaments
+  - name: matches
+  - name: teams
+  - name: sports
+  - name: reports
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Проверка работы сервера
+      security: []
+      responses:
+        '200':
+          description: Сервер работает
+          content:
+            application/json:
+              example: { status: ok }
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Регистрация (всегда создаёт роль captain)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName, email, password]
+              additionalProperties: false
+              properties:
+                displayName: { type: string, minLength: 2, maxLength: 60 }
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 10, maxLength: 72 }
+      responses:
+        '201': { $ref: '#/components/responses/AuthOk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Вход
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Неверный email или пароль (одно и то же сообщение для обоих случаев)
+          content:
+            application/json:
+              example: { error: { code: UNAUTHORIZED, message: Неверный email или пароль } }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Выход. JWT не отзывается на сервере, клиент удаляет токен и закрывает Socket
+      responses:
+        '204': { description: Без тела }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Текущий пользователь
+      responses:
+        '200':
+          description: Пользователь
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/referees:
+    get:
+      tags: [tournaments]
+      summary: Список судей для расписания (только организатор)
+      responses:
+        '200':
+          description: Судьи
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    _id: { type: string }
+                    displayName: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /sports:
+    get:
+      tags: [sports]
+      summary: Виды спорта (дерево через parentId)
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+      responses:
+        '200':
+          description: Страница видов спорта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SportPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [sports]
+      summary: Создать вид спорта (организатор)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                parentId: { type: string, description: ObjectId существующего вида спорта }
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sport' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /sports/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    patch:
+      tags: [sports]
+      summary: Переименовать вид спорта с проверкой version (организатор)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, version]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                version: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Обновлено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sport' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [sports]
+      summary: Удалить вид спорта. Отказ 409, если есть вложенные виды или турниры
+      responses:
+        '204': { description: Удалено }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments:
+    get:
+      tags: [tournaments]
+      summary: Каталог турниров
+      description: >
+        Черновики видят только организатор-владелец и капитаны команд этого турнира.
+        Остальные турниры видны всем авторизованным.
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+        - { name: status, in: query, schema: { type: string, enum: [draft, scheduled, finished] } }
+        - { name: sportId, in: query, schema: { type: string } }
+        - { name: q, in: query, description: Поиск по названию, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Страница турниров
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TournamentPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [tournaments]
+      summary: Создать круговой турнир на 4-8 команд (организатор)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, maxTeams]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 3, maxLength: 120 }
+                description: { type: string, maxLength: 4000 }
+                maxTeams: { type: integer, minimum: 4, maximum: 8 }
+                location: { type: string, maxLength: 120 }
+                sportId: { type: string }
+            example: { name: Первенство школ Павлодара по баскетболу, maxTeams: 4, location: Павлодар }
+      responses:
+        '201':
+          description: Создан со статусом draft
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tournament' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /tournaments/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [tournaments]
+      summary: Карточка турнира
+      responses:
+        '200':
+          description: Турнир
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tournament' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [tournaments]
+      summary: Изменить название, описание, место (владелец), условное обновление по version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 3, maxLength: 120 }
+                description: { type: string, maxLength: 4000 }
+                location: { type: string, maxLength: 120 }
+                version: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Обновлено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tournament' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{id}/teams:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [tournaments]
+      summary: Команды турнира
+      responses:
+        '200':
+          description: Команды с именем капитана
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Team' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [tournaments]
+      summary: Допуск команды (владелец, только в статусе draft, не больше maxTeams)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, captainEmail]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                captainEmail: { type: string, format: email }
+      responses:
+        '201':
+          description: Команда допущена
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{id}/teams/{teamId}:
+    delete:
+      tags: [tournaments]
+      summary: Снять команду вместе с составом (владелец, только draft)
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { name: teamId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Удалено }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{id}/schedule:
+    post:
+      tags: [tournaments]
+      summary: Круговое расписание без повторов пары (владелец)
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refereeIds]
+              additionalProperties: false
+              properties:
+                refereeIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items: { type: string }
+                startDate:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 с часовым поясом. Тур n начинается через n-1 суток
+      responses:
+        '201':
+          description: Созданные матчи
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Match' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{id}/finish:
+    post:
+      tags: [tournaments]
+      summary: Завершить турнир (владелец). Все матчи должны быть сыграны
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Турнир со статусом finished
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tournament' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{id}/matches:
+    get:
+      tags: [tournaments]
+      summary: Расписание
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Матчи по турам
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Match' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /tournaments/{id}/standings:
+    get:
+      tags: [tournaments]
+      summary: Турнирная таблица (кеш 30 секунд, сбрасывается при изменении результата)
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Таблица
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StandingRow' }
+              example:
+                - { place: 1, teamId: 64f0c0000000000000000001, teamName: СОШ №21, played: 1, wins: 1, draws: 0, losses: 0, goalsFor: 64, goalsAgainst: 58, goalDiff: 6, points: 3 }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /tournaments/{id}/report:
+    get:
+      tags: [reports]
+      summary: Результативность по турам, считается в API
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Строки отчёта, пустой массив если сыгранных матчей нет
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    round: { type: integer }
+                    matches: { type: integer }
+                    goals: { type: integer }
+                    averageGoals: { type: number }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /tournaments/{id}/report/summary:
+    get:
+      tags: [reports]
+      summary: Тот же отчёт через отдельный report-service
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Сводка по группам
+          content:
+            application/json:
+              example: { items: [{ group: Тур 1, count: 2, total: 3, average: 1.5 }] }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503':
+          description: Сервис отчётов недоступен или не ответил за 3 секунды
+          content:
+            application/json:
+              example: { error: { code: REPORT_SERVICE_UNAVAILABLE, message: Сервис отчётов недоступен } }
+  /reports/export.csv:
+    get:
+      tags: [reports]
+      summary: Потоковая выгрузка расписания и счетов в CSV (владелец турнира)
+      parameters:
+        - { name: tournamentId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: CSV с BOM, значения-формулы нейтрализуются префиксом апострофа
+          content:
+            text/csv:
+              example: "round,home_team,away_team,status,home_score,away_score,referee,scheduled_at_utc\r\n1,СОШ №21,СОШ №17,finished,64,58,Судья 1,2026-11-29T07:00:00.000Z\r\n"
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /matches/mine:
+    get:
+      tags: [matches]
+      summary: Матчи, назначенные судье
+      responses:
+        '200':
+          description: Матчи
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Match' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /matches/{id}/history:
+    get:
+      tags: [matches]
+      summary: История внесения и исправлений
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: Записи по возрастанию времени
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HistoryEntry' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /matches/{id}/result:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    post:
+      tags: [matches]
+      summary: Внести результат (назначенный судья)
+      description: >
+        В одной транзакции: защитное обновление guardVersion турнира, проверка состава участников,
+        смена статуса матча scheduled на finished, запись истории.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Score' }
+            example: { homeScore: 2, awayScore: 1 }
+      responses:
+        '201':
+          description: Матч со статусом finished
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Match' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Результат уже внесён или турнир не принимает результаты
+          content:
+            application/json:
+              example: { error: { code: CONFLICT, message: Результат уже внесён } }
+    patch:
+      tags: [matches]
+      summary: Исправить результат с причиной (назначенный судья)
+      description: Прежний счёт заменяется, очки не начисляются повторно. Условное обновление по version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/Score' }
+                - type: object
+                  required: [reason, version]
+                  properties:
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+                    version: { type: integer, minimum: 0 }
+            example: { homeScore: 0, awayScore: 3, reason: Ошибка в протоколе, version: 1 }
+      responses:
+        '200':
+          description: Исправленный матч
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Match' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Устаревшая version, матч не сыгран или турнир завершён
+          content:
+            application/json:
+              example: { error: { code: CONFLICT, message: Данные устарели, обновите страницу } }
+  /teams/mine:
+    get:
+      tags: [teams]
+      summary: Команды капитана
+      responses:
+        '200':
+          description: Команды
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /teams/{id}:
+    get:
+      tags: [teams]
+      summary: Карточка команды
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200': { description: Команда с турниром, content: { application/json: { schema: { type: object } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/players:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [teams]
+      summary: Состав команды
+      responses:
+        '200':
+          description: Игроки по номеру
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Player' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [teams]
+      summary: Добавить игрока (капитан этой команды, не больше 30, уникальный номер)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, number]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 80 }
+                number: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '201':
+          description: Игрок добавлен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Player' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /teams/{id}/players/{playerId}:
+    delete:
+      tags: [teams]
+      summary: Убрать игрока из состава (капитан этой команды)
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { name: playerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Удалено }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, pattern: '^[0-9a-fA-F]{24}$' } }
+    page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    AuthOk:
+      description: Токен и пользователь
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accessToken: { type: string }
+              user: { $ref: '#/components/schemas/AuthUser' }
+    ValidationError:
+      description: Ошибка формата. В error.fields имена полей
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: VALIDATION_ERROR, message: Проверьте поля формы, fields: { name: name must be longer than or equal to 3 characters } } }
+    Unauthorized:
+      description: Нет входа
+      content:
+        application/json:
+          example: { error: { code: UNAUTHORIZED, message: Unauthorized } }
+    Forbidden:
+      description: Роль не допускает функцию
+      content:
+        application/json:
+          example: { error: { code: FORBIDDEN, message: Недостаточно прав для этого действия } }
+    NotFound:
+      description: Неизвестный id, неверный ObjectId или чужой приватный объект
+      content:
+        application/json:
+          example: { error: { code: NOT_FOUND, message: Турнир не найден } }
+    Conflict:
+      description: Недопустимое состояние, дубликат или устаревшая version
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields: { type: object, additionalProperties: { type: string } }
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [organizer, captain, referee] }
+    Sport:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        parentId: { type: string, nullable: true }
+        version: { type: integer }
+    SportPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Sport' } }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+    Tournament:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [draft, scheduled, finished] }
+        settings:
+          type: object
+          properties:
+            maxTeams: { type: integer, minimum: 4, maximum: 8 }
+            location: { type: string }
+        organizerId: { type: string }
+        sportId: { nullable: true }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+    TournamentPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Tournament' } }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+    Team:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        captainId: { type: object }
+    Player:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        number: { type: integer }
+    Score:
+      type: object
+      required: [homeScore, awayScore]
+      additionalProperties: false
+      properties:
+        homeScore: { type: integer, minimum: 0, maximum: 99 }
+        awayScore: { type: integer, minimum: 0, maximum: 99 }
+    Match:
+      type: object
+      properties:
+        _id: { type: string }
+        round: { type: integer }
+        status: { type: string, enum: [scheduled, finished] }
+        homeScore: { type: integer, nullable: true }
+        awayScore: { type: integer, nullable: true }
+        version: { type: integer }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        homeTeamId: { type: object }
+        awayTeamId: { type: object }
+        refereeId: { type: object, nullable: true }
+    HistoryEntry:
+      type: object
+      properties:
+        type: { type: string, enum: [entered, corrected] }
+        oldHomeScore: { type: integer, nullable: true }
+        oldAwayScore: { type: integer, nullable: true }
+        newHomeScore: { type: integer }
+        newAwayScore: { type: integer }
+        reason: { type: string }
+        changedBy: { type: object }
+        createdAt: { type: string, format: date-time }
+    StandingRow:
+      type: object
+      properties:
+        place: { type: integer }
+        teamId: { type: string }
+        teamName: { type: string }
+        played: { type: integer }
+        wins: { type: integer }
+        draws: { type: integer }
+        losses: { type: integer }
+        goalsFor: { type: integer }
+        goalsAgainst: { type: integer }
+        goalDiff: { type: integer }
+        points: { type: integer }

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 
 export enum MatchStatus {
   SCHEDULED = 'scheduled',
@@ -8,23 +8,28 @@ export enum MatchStatus {
 
 @Schema({ timestamps: true, versionKey: 'version' })
 export class Match {
-  @Prop({ type: Types.ObjectId, ref: 'Tournament', required: true })
+  version: number;
+
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Tournament', required: true })
   tournamentId: Types.ObjectId;
 
   @Prop({ required: true, min: 1, validate: Number.isInteger })
   round: number;
 
-  @Prop({ type: Types.ObjectId, ref: 'Team', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Team', required: true })
   homeTeamId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Team', required: true })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Team', required: true })
   awayTeamId: Types.ObjectId;
 
   @Prop({ required: true })
   pairKey: string;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', default: null })
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', default: null })
   refereeId: Types.ObjectId | null;
+
+  @Prop({ type: Date, default: null })
+  scheduledAt: Date | null;
 
   @Prop({ required: true, enum: MatchStatus, default: MatchStatus.SCHEDULED })
   status: MatchStatus;
@@ -51,3 +56,4 @@ export const MatchSchema = SchemaFactory.createForClass(Match);
 
 MatchSchema.index({ tournamentId: 1, pairKey: 1 }, { unique: true });
 MatchSchema.index({ tournamentId: 1, round: 1 });
+MatchSchema.index({ refereeId: 1, tournamentId: 1, round: 1 });

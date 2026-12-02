@@ -19,6 +19,14 @@ export class UsersService {
     return this.userModel.find({ _id: { $in: ids }, role, active: true });
   }
 
+  findReferees() {
+    return this.userModel
+      .find({ role: Role.REFEREE, active: true })
+      .select('displayName')
+      .sort({ displayName: 1 })
+      .lean();
+  }
+
   async create(data: {
     displayName: string;
     email: string;
