@@ -26,7 +26,3 @@ cd ../report-service && npm install
 Тесты: `npm test` и `npm run test:int` в api, `npm test` в report-service.
  
 Логины и пароли демо-аккаунтов: docs/accounts.txt.
- 
-## ИИ
- 
-Пользовался Claude (Anthropic): помогал с кодом и документацией. Проверял тестами и руками на сайте, seed, тесты и сборку запускал сам.
